@@ -55,12 +55,15 @@ public sealed class QuotaSnapshot
 
 public sealed class WidgetSettings
 {
-    public WidgetSettings() { Pinned = true; Zoom = 100; }
+    public const int DefaultBalanceFontSize = 40;
+
+    public WidgetSettings() { Pinned = true; Zoom = 100; BalanceFontSize = DefaultBalanceFontSize; }
     public int X { get; set; }
     public int Y { get; set; }
     public bool HasPosition { get; set; }
     public bool Pinned { get; set; }
     public int Zoom { get; set; }
+    public int BalanceFontSize { get; set; }
 }
 
 internal static class LoginStartup
@@ -232,9 +235,12 @@ internal sealed class BalanceWidget : Form
     private static readonly Font Small = new Font("Microsoft YaHei UI", 13, FontStyle.Regular, GraphicsUnit.Pixel);
     private static readonly Font Regular = new Font("Microsoft YaHei UI", 15, FontStyle.Regular, GraphicsUnit.Pixel);
     private static readonly Font Strong = new Font("Segoe UI", 17, FontStyle.Bold, GraphicsUnit.Pixel);
-    private static readonly Font Money = new Font("Segoe UI Semibold", 40, FontStyle.Regular, GraphicsUnit.Pixel);
-    private static readonly Font MoneyCompact = new Font("Segoe UI Semibold", 30, FontStyle.Regular, GraphicsUnit.Pixel);
-    private static readonly Font MoneySmall = new Font("Segoe UI Semibold", 22, FontStyle.Regular, GraphicsUnit.Pixel);
+    private static readonly SortedDictionary<int, Font[]> BalanceFonts = new SortedDictionary<int, Font[]>
+    {
+        { 34, CreateBalanceFonts(34, 25, 18) },
+        { WidgetSettings.DefaultBalanceFontSize, CreateBalanceFonts(40, 30, 22) },
+        { 46, CreateBalanceFonts(46, 34, 23) }
+    };
     private static readonly string DefaultSettingsPath = Path.Combine(LoginStartup.AppDirectory, "window.json");
 
     private readonly ToolTip tips = new ToolTip { AutoPopDelay = 10000, InitialDelay = 400, ReshowDelay = 150 };
@@ -287,7 +293,7 @@ internal sealed class BalanceWidget : Form
 
         AddLabel("OpenDesign", 56, 14, 174, 30, Strong, Bright);
         AddLabel("API 钱包余额", 21, 53, 237, 25, Regular, Muted);
-        money = AddLabel("—", 18, 77, 332, 58, Money, Bright);
+        money = AddLabel("—", 18, 77, 332, 58, BalanceFonts[settings.BalanceFontSize][0], Bright);
 
         AddLabel("5h 已用", 21, 146, 75, 25, Regular, Bright);
         fiveReset = AddLabel("", 101, 146, 169, 25, Small, Muted);
@@ -318,6 +324,22 @@ internal sealed class BalanceWidget : Form
             sizeMenu.DropDownItems.Add(option);
         }
         menu.Items.Add(sizeMenu);
+        var balanceFontMenu = new ToolStripMenuItem("余额字号");
+        foreach (int size in BalanceFonts.Keys)
+        {
+            var option = new ToolStripMenuItem(size + (size == WidgetSettings.DefaultBalanceFontSize ? "（默认）" : ""))
+                { Tag = size, Checked = settings.BalanceFontSize == size };
+            option.Click += (sender, args) =>
+            {
+                settings.BalanceFontSize = (int)((ToolStripMenuItem)sender).Tag;
+                foreach (ToolStripMenuItem choice in balanceFontMenu.DropDownItems)
+                    choice.Checked = (int)choice.Tag == settings.BalanceFontSize;
+                UpdateBalanceFont();
+                SaveSettings();
+            };
+            balanceFontMenu.DropDownItems.Add(option);
+        }
+        menu.Items.Add(balanceFontMenu);
         menu.Items.Add("打开 DeepSeek Harness", null, (sender, args) =>
         {
             string app = DshBilling.FindHarness();
@@ -597,10 +619,22 @@ internal sealed class BalanceWidget : Form
     {
         string balance = displayed == null ? null : displayed.balance;
         money.Text = balance ?? "—";
-        money.Font = money.Text.Length <= 11 ? Money : money.Text.Length <= 18 ? MoneyCompact : MoneySmall;
+        UpdateBalanceFont();
         SetWindow(fivePercent, fiveReset, displayed == null ? null : displayed.fiveHour);
         SetWindow(weekPercent, weekReset, displayed == null ? null : displayed.weekly);
         Invalidate();
+    }
+
+    private static Font[] CreateBalanceFonts(params int[] sizes)
+    {
+        return Array.ConvertAll(sizes, size => new Font("Segoe UI Semibold", size, FontStyle.Regular, GraphicsUnit.Pixel));
+    }
+
+    private void UpdateBalanceFont()
+    {
+        // Reserve smaller variants for long amounts so they fit within the balance row.
+        int variant = money.Text.Length <= 11 ? 0 : money.Text.Length <= 18 ? 1 : 2;
+        money.Font = BalanceFonts[settings.BalanceFontSize][variant];
     }
 
     private void SetWindow(Label percent, Label reset, QuotaWindow quota)
@@ -710,6 +744,7 @@ internal sealed class BalanceWidget : Form
         {
             var value = new JavaScriptSerializer().Deserialize<WidgetSettings>(File.ReadAllText(path)) ?? new WidgetSettings();
             value.Zoom = LimitZoom(value.Zoom);
+            if (!BalanceFonts.ContainsKey(value.BalanceFontSize)) value.BalanceFontSize = WidgetSettings.DefaultBalanceFontSize;
             return value;
         }
         catch { return new WidgetSettings(); }
