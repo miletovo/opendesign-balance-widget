@@ -232,7 +232,7 @@ internal sealed class BalanceWidget : Form
     private static readonly Font Small = new Font("Microsoft YaHei UI", 13, FontStyle.Regular, GraphicsUnit.Pixel);
     private static readonly Font Regular = new Font("Microsoft YaHei UI", 15, FontStyle.Regular, GraphicsUnit.Pixel);
     private static readonly Font Strong = new Font("Segoe UI", 17, FontStyle.Bold, GraphicsUnit.Pixel);
-    private static readonly Font Money = new Font("Segoe UI Semibold", 46, FontStyle.Regular, GraphicsUnit.Pixel);
+    private static readonly Font Money = new Font("Segoe UI Semibold", 40, FontStyle.Regular, GraphicsUnit.Pixel);
     private static readonly Font MoneyCompact = new Font("Segoe UI Semibold", 30, FontStyle.Regular, GraphicsUnit.Pixel);
     private static readonly Font MoneySmall = new Font("Segoe UI Semibold", 22, FontStyle.Regular, GraphicsUnit.Pixel);
     private static readonly string DefaultSettingsPath = Path.Combine(LoginStartup.AppDirectory, "window.json");
