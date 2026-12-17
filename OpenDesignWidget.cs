@@ -51,7 +51,6 @@ public sealed class QuotaSnapshot
     public QuotaWindow weekly { get; set; }
     public string note { get; set; }
     public long fetchedAt { get; set; }
-    public double refreshMinutes { get; set; }
 }
 
 public sealed class WidgetSettings
@@ -215,6 +214,7 @@ internal sealed class BalanceWidget : Form
     private const int LayoutWidth = 368, LayoutHeight = 258;
     private const int DpiChangedMessage = 0x02E0;
     private const int MinimumZoom = 80, MaximumZoom = 200;
+    private const int RefreshIntervalMs = 60000;
 
     [DllImport("user32.dll")]
     private static extern int GetDpiForWindow(IntPtr hwnd);
@@ -238,7 +238,8 @@ internal sealed class BalanceWidget : Form
     private static readonly string DefaultSettingsPath = Path.Combine(LoginStartup.AppDirectory, "window.json");
 
     private readonly ToolTip tips = new ToolTip { AutoPopDelay = 10000, InitialDelay = 400, ReshowDelay = 150 };
-    private readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer { Interval = 10000 };
+    private readonly System.Windows.Forms.Timer clock = new System.Windows.Forms.Timer { Interval = 10000 };
+    private readonly System.Windows.Forms.Timer refreshTimer = new System.Windows.Forms.Timer { Interval = RefreshIntervalMs };
     private readonly CancellationTokenSource lifetime = new CancellationTokenSource();
     private readonly Label money, fivePercent, weekPercent, fiveReset, weekReset, status;
     private readonly Button pin, refresh;
@@ -251,7 +252,6 @@ internal sealed class BalanceWidget : Form
     private readonly List<ToolStripMenuItem> zoomOptions = new List<ToolStripMenuItem>();
     private readonly Image emblem;
     private QuotaSnapshot displayed;
-    private DateTimeOffset nextRefresh;
     private bool refreshing, dragged;
     private Control dragControl;
     private Point moveFrom, moveScreen, resizeFrom;
@@ -330,11 +330,8 @@ internal sealed class BalanceWidget : Form
         UpdatePin();
 
         AttachDrag(this);
-        tick.Tick += (sender, args) =>
-        {
-            UpdateReadouts();
-            if (DateTimeOffset.Now >= nextRefresh) { var unused = RefreshAsync(); }
-        };
+        clock.Tick += (sender, args) => UpdateReadouts();
+        refreshTimer.Tick += async (sender, args) => await RefreshAsync();
         Load += (sender, args) =>
         {
             dpi = GetDpiForWindow(Handle);
@@ -344,10 +341,10 @@ internal sealed class BalanceWidget : Form
         };
         Shown += async (sender, args) =>
         {
-            tick.Start();
+            clock.Start();
             await RefreshAsync();
         };
-        FormClosed += (sender, args) => { tick.Dispose(); lifetime.Cancel(); SaveSettings(); tray.Dispose(); tips.Dispose(); };
+        FormClosed += (sender, args) => { clock.Dispose(); refreshTimer.Dispose(); lifetime.Cancel(); SaveSettings(); tray.Dispose(); tips.Dispose(); };
         KeyDown += (sender, args) => { if (args.KeyCode == Keys.F5) { args.Handled = true; var unused = RefreshAsync(); } };
     }
 
@@ -555,6 +552,8 @@ internal sealed class BalanceWidget : Form
     {
         if (refreshing || IsDisposed) return;
         refreshing = true;
+        refreshTimer.Stop();
+        refreshTimer.Start();
         refresh.Enabled = false;
         status.Text = "正在刷新…";
         status.ForeColor = Muted;
@@ -575,7 +574,6 @@ internal sealed class BalanceWidget : Form
                 status.Text = "更新于 " + time.ToString("HH:mm:ss") + (String.IsNullOrEmpty(reply.note) ? "" : "  ·  " + reply.note);
                 status.Tag = String.IsNullOrEmpty(reply.note) ? Mint : Amber;
                 tips.SetToolTip(status, status.Text);
-                nextRefresh = DateTimeOffset.Now.AddMinutes(Math.Max(1, Math.Min(60, reply.refreshMinutes)));
             }
             else
             {
@@ -585,7 +583,6 @@ internal sealed class BalanceWidget : Form
                 status.Tag = Amber;
                 if (displayed != null) detail += "。上次更新于 " + DateTimeOffset.FromUnixTimeMilliseconds(displayed.fetchedAt).ToLocalTime().ToString("HH:mm:ss");
                 tips.SetToolTip(status, detail);
-                nextRefresh = DateTimeOffset.Now.AddMinutes(2);
             }
             UpdateReadouts();
         }

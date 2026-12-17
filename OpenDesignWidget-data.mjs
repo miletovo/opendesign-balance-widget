@@ -76,9 +76,7 @@ async function readQuota() {
       : result.partial?.wallet ? '钱包暂不可用'
       : result.partial ? '套餐额度暂不可用' : '';
     if (!balance && !fiveHour && !weekly) return fail('unavailable');
-    const interval = Number(plan.refreshMinutes);
-    return { ok: true, balance, fiveHour, weekly, note, fetchedAt: Date.now(),
-      refreshMinutes: Number.isFinite(interval) ? Math.max(1, Math.min(60, interval)) : 15 };
+    return { ok: true, balance, fiveHour, weekly, note, fetchedAt: Date.now() };
   } catch (error) {
     const code = error?.code;
     if (code === 'invalid_request') return fail(/^vela_ctrl_|^Bearer /i.test(key.trim()) && !plan.workspaceId ? 'workspace' : 'credential');
