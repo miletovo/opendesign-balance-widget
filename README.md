@@ -2,6 +2,8 @@
 
 在 Windows 桌面查看当前 OpenDesign 工作区的 **API 钱包余额**和 **Coding Plan 额度**。浮窗可以自由移动、缩放和置顶，也可以在登录 Windows 后自动打开。
 
+**[下载 Windows 便携 ZIP](https://github.com/miletovo/opendesign-balance-widget/releases/latest/download/OpenDesignWidget-Windows.zip)**
+
 ## 开始使用
 
 1. **准备 DSH。** 安装 DeepSeek Harness 桌面版和 `dsh-cost-meter` 插件。已验证的组合是 DSH Desktop `0.2.2-rc.1` 与 `dsh-cost-meter` `1.9.118`。可以在 DSH 中安装插件，或在退出 DSH 桌面版后使用其自带的 `dsh` 命令安装。[插件安装说明](https://github.com/Han-1413141/dsh-cost-meter/blob/master/docs/install-troubleshooting.md#desktop-安装与更新)
@@ -12,13 +14,7 @@
 
 2. **授权 OpenDesign。** 打开 DSH 的 **设置 → 费用 → 额度 → OpenDesign**，勾选卡片并点击 **一键获取额度凭据**。在浏览器中打开的 OpenDesign 官方页面批准设备登录，回到 DSH 刷新。确认卡片已经显示目标工作区的余额。浏览器授权只在首次连接或登录失效时需要。[OpenDesign 授权说明](https://github.com/Han-1413141/dsh-cost-meter/blob/master/docs/opendesign-billing.md#中文)
 
-3. **构建并打开浮窗。** 在 Windows 10 或 11 下载或克隆本仓库，在项目目录打开 PowerShell 执行以下命令。构建使用 Windows 上的 .NET Framework C# 编译器，无需下载项目依赖。
-
-   ```powershell
-   powershell.exe -NoProfile -File .\build-widget.ps1
-   ```
-
-   双击生成的 **`bin\OpenDesignWidget.exe`**。正常使用时无需先打开 DSH，保留 DSH 桌面端、插件和已保存的授权即可。
+3. **打开浮窗。** 在 Windows 10 或 11 下载并解压便携 ZIP，双击 **`OpenDesignWidget.exe`**。ZIP 内的 `使用说明.txt` 包含首次配置步骤。日常查看时无需先打开 DSH，保留 DSH 桌面端、插件和已保存的授权即可。
 
 ## 浮窗操作
 
@@ -45,7 +41,15 @@
 
 浮窗复用已安装插件的查询逻辑，使用已保存的 OpenDesign 授权访问官方账单服务。授权信息留在 DSH 凭据库中。用于显示的钱包和额度读数保留在运行内存，浮窗不会把它们写入项目源码或配置文件。位置、缩放和置顶设置保存在 `%LOCALAPPDATA%\OpenDesignBalanceWidget\window.json`。启用自启时，程序也会在该目录保存一份用于登录启动的副本。
 
-## 自定义左上角图标
+## 从源码构建
+
+在 Windows 上下载或克隆仓库，在项目目录打开 PowerShell 执行以下命令。构建使用 .NET Framework C# 编译器，生成文件为 `bin\OpenDesignWidget.exe`。
+
+```powershell
+powershell.exe -NoProfile -File .\build-widget.ps1
+```
+
+### 自定义左上角图标
 
 仓库附带默认图标。可在本机构建时传入自己的 PNG 或 JPEG，使它只用于浮窗左上角。
 
